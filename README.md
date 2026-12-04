@@ -1,4 +1,4 @@
-# Practical Task 7 — Batch Prediction Pipeline
+# Practical Task 7 - Batch Prediction Pipeline
 
 This project predicts customer churn in batches using the
 [IBM Telco Customer Churn dataset](https://github.com/IBM/telco-customer-churn-on-icp4d/blob/master/data/Telco-Customer-Churn.csv).
@@ -17,9 +17,7 @@ python pipeline.py predict
 Setup downloads the 7,043-row IBM CSV. To use a local copy, run
 `python pipeline.py setup --csv path/to/Telco-Customer-Churn.csv`.
 
-The pipeline uses the same 18 features and Gradient Boosting model type as
-[Practical Task 6](https://github.com/amrnzr/ml-fastapi-docker) and
-[SIS 3](https://github.com/amrnzr/sis3-ml-system). The customer ID is the database
+The pipeline uses the same 18 features and Gradient Boosting model type as Practice 6 and SIS3. The customer ID is the database
 key. Training uses 5,634 rows from a stratified split and saves the trained model
 and preprocessing to `telco_model.joblib`. Missing `TotalCharges` values are
 filled using the training median. Setup inserts the feature values of the
