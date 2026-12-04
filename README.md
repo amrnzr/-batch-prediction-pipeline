@@ -1,12 +1,12 @@
 # Practical Task 7 — Batch Prediction Pipeline
 
-This project classifies Iris flowers using four measurements. A Python scheduler runs
-the prediction batch every five minutes and saves the results in SQLite.
+This project predicts customer churn in batches using the
+[IBM Telco Customer Churn dataset](https://github.com/IBM/telco-customer-churn-on-icp4d/blob/master/data/Telco-Customer-Churn.csv).
+It reads customer records from SQLite and writes the predictions back to the same database.
 
-## Run the pipeline
+## Set up and run
 
-Use Python 3.11 or newer. From the repository directory, install dependencies,
-train the model, and run the first batch.
+Use Python 3.11 or newer.
 
 ```bash
 python -m pip install -r requirements.txt
@@ -14,38 +14,41 @@ python pipeline.py setup
 python pipeline.py predict
 ```
 
-Setup uses the 150-row Iris dataset bundled with scikit-learn. It fits a logistic
-regression model with standardized features on 120 rows, saves
-`iris_model.joblib`, and inserts the 30 holdout feature rows into `iris.sqlite3`.
-The holdout accuracy for the fixed split is 93.33%.
+Setup downloads the 7,043-row IBM CSV. To use a local copy, run
+`python pipeline.py setup --csv path/to/Telco-Customer-Churn.csv`.
 
-## Schedule predictions
+The pipeline uses the same 18 features and Gradient Boosting model type as
+[Practical Task 6](https://github.com/amrnzr/ml-fastapi-docker) and
+[SIS 3](https://github.com/amrnzr/sis3-ml-system). The customer ID is the database
+key. Training uses 5,634 rows from a stratified split and saves the trained model
+and preprocessing to `telco_model.joblib`. Missing `TotalCharges` values are
+filled using the training median. Setup inserts the feature values of the
+1,409 held-out customers into `telco.sqlite3`. The holdout accuracy is 80.20%
+and the ROC-AUC is 0.8433.
+
+On a fresh database, the first batch writes 1,409 predictions. Subsequent
+batches process only customers whose IDs have no saved prediction.
+
+## Schedule batches
 
 ```bash
 python pipeline.py schedule
 ```
 
-The scheduler runs its first batch immediately and repeats every five minutes
-while the process stays open. Press Ctrl+C to stop it. To see multiple runs
-quickly, use `python pipeline.py schedule --interval-minutes 0.05` for a
-three-second interval.
+The first batch runs immediately. Further batches run every five minutes while
+the scheduler is running. Press Ctrl+C to stop. For a quick demonstration,
+`python pipeline.py schedule --interval-minutes 0.05` runs every three seconds.
 
-Each batch loads the saved model and reads rows that do not yet have a
-prediction. The first run on a fresh database writes 30 rows. A repeat run
-writes zero unless more rows have been inserted into `input_data`.
-
-## SQLite tables
+## Inspect the database
 
 | Table | Columns |
 | --- | --- |
-| `input_data` | `id`, `sepal_length`, `sepal_width`, `petal_length`, `petal_width` |
-| `predictions` | `id` (matches the input row), `prediction` (species name), `prediction_timestamp` (UTC) |
-
-Run this query in a SQLite client to inspect the saved results.
+| `input_data` | `id` (IBM customer ID) and one column for each of the 18 model features |
+| `predictions` | `id` (same customer ID), `prediction` (1 for churn, 0 for stay), `prediction_timestamp` (UTC) |
 
 ```sql
 SELECT id, prediction, prediction_timestamp
 FROM predictions
-ORDER BY id
+ORDER BY prediction_timestamp DESC, id
 LIMIT 10;
 ```

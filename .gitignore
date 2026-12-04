@@ -2,3 +2,5 @@
 __pycache__/
 iris.sqlite3*
 iris_model.joblib
+telco.sqlite3*
+telco_model.joblib
